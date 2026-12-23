@@ -286,7 +286,9 @@ tfoot td{font-weight:600;position:sticky;bottom:0;background:var(--the);border-t
       if (x.thua.length) them('do', x.ten + ': có ' + x.thua.length + ' chuyến không thấy trong sổ, hoặc khác số kg (' + keXe(x.thua) + ').');
       x.canh.forEach(function (c) { them('do', x.ten + ': ' + c + '.'); });
     });
-    if (!ds.length) them('ok', 'Khối lượng ở cả ' + (no.length + cn.cong.length) + ' sheet đều khớp với sổ, không sót chuyến nào của khách đã có sheet công nợ.');
+    var laChua = cn.cong.filter(function (c) { return !c.coQuyTac; }), soSo = no.length + cn.cong.length - laChua.length;
+    if (!ds.length) them('ok', 'Khối lượng ở ' + soSo + ' sheet đã đối soát đều khớp với sổ, không sót chuyến nào của khách đã có sheet công nợ.');
+    if (laChua.length) them('', 'Sheet mới chưa có cách đối soát, chưa biết khớp hay lệch: ' + laChua.map(function (c) { return c.ten; }).join(', ') + '.');
     var tg = no.filter(function (n) { return n.thieuGia; });
     if (tg.length) them('', 'Chưa có đơn giá nên tiền đang là 0: ' + tg.map(function (n) { return n.khach + ' (' + tan(cong(n.dong.filter(function (d) { return !d.gia; }), 'kg')) + ' tấn)'; }).join(', ') + '.');
     var tc = no.filter(function (n) { return n.thieuCuoc; });
@@ -307,7 +309,7 @@ tfoot td{font-weight:600;position:sticky;bottom:0;background:var(--the);border-t
       ['Còn phải thanh toán', dong(dg), 'đ', no.length + ' khách, ' + tan(kgNo) + ' tấn bao bì'],
       [moi ? 'Tăng ngày ' + ngan(moi.ngay) : 'Tăng trong ngày', moi ? '+' + dong(moi.tong) : '0', 'đ', moi ? tan(moi.kg) + ' tấn' : 'Chưa có chuyến'],
       ['Đã trả, đã ứng', dong(tra), 'đ', tra ? 'Trừ vào công nợ của khách' : 'Sổ chưa ghi khoản nào'],
-      ['Sheet lệch với sổ', String(soLech), 'sheet', soLech ? 'Xem danh sách bên dưới' : 'Đã so ' + (no.length + cn.cong.length) + ' sheet']
+      ['Sheet lệch với sổ', String(soLech), 'sheet', soLech ? 'Xem danh sách bên dưới' : 'Đã so ' + soSo + ' sheet']
     ].map(function (k) { var t = el('div', 'the'), g = el('div', 'to', k[1] + ' '); g.append(el('i', '', k[2])); t.append(el('small', '', k[0]), g, el('small', '', k[3])); return t; }));
 
     bangCN('bno', [['Khách', function (n) { return nutXem(n.ten, n.khach); }], ['Chuyến', function (n) { return n.dong.length; }, 'so'], ['KL (tấn)', function (n) { return tan(cong(n.dong, 'kg')); }, 'so'],
