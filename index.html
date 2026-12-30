@@ -143,7 +143,7 @@ tfoot td{font-weight:600;position:sticky;bottom:0;background:var(--the);border-t
     var m = {};
     chuyen.forEach(function (c) {
       var d = m[c.ngay] || (m[c.ngay] = {ngay: c.ngay, n: 0, tong: 0, baoBi: 0, cui: 0, goc: 0, cha: 0});
-      d.n++; d.tong += kg(c); LOAI.forEach(function (l) { d[l[0]] += c[l[0]]; });
+      if (kg(c)) d.n++; d.tong += kg(c); LOAI.forEach(function (l) { d[l[0]] += c[l[0]]; });
     });
     var lk = 0;
     ngayTong = Object.keys(m).sort().map(function (k) { lk += m[k].tong; m[k].luyKe = lk; return m[k]; });
@@ -153,11 +153,12 @@ tfoot td{font-weight:600;position:sticky;bottom:0;background:var(--the);border-t
 
   function ve() {
     if (!ngayTong.length) { $('tom').textContent = 'Sổ chưa có chuyến nào.'; ['kpi', 'bd1', 'bd2', 'bd3', 'than', 'chan'].forEach(function (i) { $(i).replaceChildren(); }); return; }
-    var cuoi = ngayTong[ngayTong.length - 1], truoc = ngayTong[ngayTong.length - 2], tong = cuoi.luyKe, n = chuyen.length;
+    var cuoi = ngayTong[ngayTong.length - 1], truoc = ngayTong[ngayTong.length - 2], tong = cuoi.luyKe, n = chuyen.filter(kg).length;
     var max = ngayTong.reduce(function (a, b) { return b.tong > a.tong ? b : a; });
     $('tom').textContent = 'Từ ' + ngan(ngayTong[0].ngay) + ' đến ' + ngan(cuoi.ngay) + ', lô đạt ' + tan(tong) + ' tấn qua ' + n + ' chuyến. Ngày nhiều nhất là ' + ngan(max.ngay) + ' với ' + tan(max.tong) + ' tấn.';
-    var cho = chuyen.filter(function (c) { return /chờ sổ/i.test(c.ghiChu.normalize('NFC')); }).length;
-    $('cho').hidden = !cho; $('cho').textContent = cho + ' chuyến đang ghi theo phiếu cân, còn chờ sổ nên số có thể đổi.';
+    var cho = chuyen.filter(function (c) { return /chờ sổ/i.test(c.ghiChu.normalize('NFC')); }).length, can = chuyen.filter(function (c) { return !kg(c); });
+    $('cho').hidden = !cho && !can.length;
+    $('cho').textContent = (can.length ? can.length + ' chuyến chưa có số cân: ' + can.map(function (c) { return ngan(c.ngay) + ' xe ' + c.xe; }).join(', ') + '. ' : '') + (cho ? cho + ' chuyến đang ghi theo phiếu cân, còn chờ sổ nên số có thể đổi.' : '');
     var tl = loai.map(function (l) { return l[1] + ' ' + tan(ngayTong.reduce(function (s, d) { return s + d[l[0]]; }, 0)); }).join(', ');
     $('kpi').replaceChildren.apply($('kpi'), [
       ['Tổng khối lượng cả lô', tan(tong), 'tấn', tl],
@@ -222,7 +223,7 @@ tfoot td{font-weight:600;position:sticky;bottom:0;background:var(--the);border-t
     ngayTong.forEach(function (d, i) {
       c.g.append(svg('rect', {x: c.x(i) - c.rong / 2, width: c.rong, y: c.y(d.n), height: c.y(0) - c.y(d.n), fill: LOAI[0][2], opacity: mo(d)}), svg('text', {'class': 'gt', x: c.x(i), y: c.y(d.n) - 6, 'text-anchor': 'middle'}, d.n));
     });
-    cham(c, function (d) { return ngan(d.ngay) + ': ' + d.n + ' chuyến\nBình quân ' + tan(d.tong / d.n) + ' tấn/chuyến'; });
+    cham(c, function (d) { return ngan(d.ngay) + ': ' + d.n + ' chuyến\nBình quân ' + tan(d.tong / (d.n || 1)) + ' tấn/chuyến'; });
     var l = khung('bd3', 220, lon(function (d) { return d.luyKe; }), false, 'Biểu đồ đường khối lượng lũy kế');
     l.g.append(svg('polyline', {points: ngayTong.map(function (d, i) { return l.x(i) + ',' + l.y(d.luyKe); }).join(' '), fill: 'none', stroke: LOAI[0][2], 'stroke-width': 2.5}));
     ngayTong.forEach(function (d, i) { l.g.append(svg('circle', {cx: l.x(i), cy: l.y(d.luyKe), r: 4, fill: LOAI[0][2], opacity: mo(d)})); });
@@ -241,7 +242,7 @@ tfoot td{font-weight:600;position:sticky;bottom:0;background:var(--the);border-t
     var h = el('tr'); cot.forEach(function (c) { h.append(el('th', c[2] === 'so' ? 'so' : '', c[0])); }); $('dau').replaceChildren(h);
     $('than').replaceChildren.apply($('than'), r.map(function (c) { var t = el('tr'); cot.forEach(function (k) { t.append(el('td', k[2] || '', k[1](c))); }); return t; }));
     if (!r.length) { var t0 = el('tr'), d0 = el('td', '', 'Không có chuyến nào khớp.'); d0.colSpan = cot.length; t0.append(d0); $('than').append(t0); $('chan').replaceChildren(); return; }
-    var f = el('tr'), a = el('td', '', r.length + ' chuyến'); a.colSpan = 3; f.append(a);
+    var chuaCan = r.length - r.filter(kg).length, f = el('tr'), a = el('td', '', r.length - chuaCan + ' chuyến' + (chuaCan ? ', ' + chuaCan + ' chờ cân' : '')); a.colSpan = 3; f.append(a);
     LOAI.forEach(function (l) { f.append(el('td', 'so', tan(r.reduce(function (s, c) { return s + c[l[0]]; }, 0)))); });
     var b = el('td', '', 'Cộng ' + tan(r.reduce(function (s, c) { return s + kg(c); }, 0)) + ' tấn'); b.colSpan = 3; f.append(b);
     $('chan').replaceChildren(f);
@@ -278,6 +279,9 @@ tfoot td{font-weight:600;position:sticky;bottom:0;background:var(--the);border-t
     return el('span', 'nhan', 'Khớp');
   }
   var keXe = function (ds) { return ds.slice(0, 4).map(function (d) { return ngan(d.ngay) + ' xe ' + d.xe + ' ' + tan(d.kg) + ' tấn'; }).join('; ') + (ds.length > 4 ? '; và ' + (ds.length - 4) + ' chuyến khác' : ''); };
+  var chinh = function (n) { return n.dong.filter(function (d) { return !d.muon; }); }; // bỏ hàng mượn lô khác
+  var coDau = function (n) { return (n > 0 ? '+' : '') + dong(n); };
+  var gonTen = function (t) { return dep(t.replace(/\s*\(.*$/, '')); };
   function veCN() {
     var no = cn.no, dg = cong(no, 'conPhai'), ds = [];
     var them = function (lop, chu) { ds.push(el('li', lop, chu)); };
@@ -289,36 +293,45 @@ tfoot td{font-weight:600;position:sticky;bottom:0;background:var(--the);border-t
     var laChua = cn.cong.filter(function (c) { return !c.coQuyTac; }), soSo = no.length + cn.cong.length - laChua.length;
     if (!ds.length) them('ok', 'Khối lượng ở ' + soSo + ' sheet đã đối soát đều khớp với sổ, không sót chuyến nào của khách đã có sheet công nợ.');
     if (laChua.length) them('', 'Sheet mới chưa có cách đối soát, chưa biết khớp hay lệch: ' + laChua.map(function (c) { return c.ten; }).join(', ') + '.');
+    no.forEach(function (n) {
+      var tr = n.dong.filter(function (d) { return d.truoc; }), mu = n.dong.filter(function (d) { return d.muon; }), ch = [];
+      if (tr.length) ch.push(tr.length + ' chuyến (' + tan(cong(tr, 'kg')) + ' tấn) trước ngày lô bắt đầu');
+      if (mu.length) ch.push(mu.length + ' chuyến (' + tan(cong(mu, 'kg')) + ' tấn) mượn lô khác');
+      if (ch.length) them('', n.khach + ': ' + ch.join(' và ') + ', không thuộc sổ lô này nên không đối soát.');
+      (n.tru || []).forEach(function (t) { them('', n.khach + ': công nợ đang ' + (t.tien < 0 ? 'trừ ' : 'cộng ') + dong(Math.abs(t.tien)) + ' đ, khoản "' + t.ten + '".'); });
+    });
     var tg = no.filter(function (n) { return n.thieuGia; });
     if (tg.length) them('', 'Chưa có đơn giá nên tiền đang là 0: ' + tg.map(function (n) { return n.khach + ' (' + tan(cong(n.dong.filter(function (d) { return !d.gia; }), 'kg')) + ' tấn)'; }).join(', ') + '.');
     var tc = no.filter(function (n) { return n.thieuCuoc; });
     if (tc.length) them('', 'Chưa nhập cước V/C, công nợ sẽ giảm khi trừ cước: ' + tc.map(function (n) { return n.khach + ' (' + n.thieuCuoc + ' chuyến)'; }).join(', ') + '.');
     var cg = cn.cong.filter(function (c) { return c.thieuGia; });
     if (cg.length) them('', cg.length + '/' + cn.cong.length + ' sheet công và cước chưa có đơn giá, tiền đang là 0. Nhập giá ở sheet ĐƠN GIÁ.');
+    if (cn.choCan && cn.choCan.length) them('', 'Chưa có số cân: ' + cn.choCan.map(function (d) { return ngan(d.ngay) + ' xe ' + d.xe; }).join(', ') + '.');
+    if (cn.ung.some(function (u) { return !u.ngay; })) them('', 'Sổ tạm ứng có dòng trống hoặc gõ sai ngày: ' + cn.ung.filter(function (u) { return !u.ngay; }).map(function (u) { return u.nguoi + ' ' + dong(u.tien) + ' đ'; }).join(', ') + '.');
     if (cn.sot.length) them('', 'Xe ngoài chưa có trong sheet công nợ nào: ' + keXe(cn.sot) + '.');
     if (cn.thieuGap.length) them('', cn.thieuGap.length + ' chuyến chưa ghi người gắp (' + tan(cong(cn.thieuGap, 'kg')) + ' tấn), nên chưa tính vào công gắp.');
     if (cn.thieuBoc.length) them('', cn.thieuBoc.length + ' chuyến chưa ghi tổ (' + tan(cong(cn.thieuBoc, 'kg')) + ' tấn), nên chưa tính vào công cưa tổ nào.');
     $('cnds').replaceChildren.apply($('cnds'), ds);
-    var kgNo = no.reduce(function (s, n) { return s + cong(n.dong, 'kg'); }, 0), soLech = no.concat(cn.cong).filter(function (x) { return x.thieu.length || x.thua.length || x.canh.length; }).length;
+    var kgNo = no.reduce(function (s, n) { return s + cong(chinh(n), 'kg'); }, 0), soLech = no.concat(cn.cong).filter(function (x) { return x.thieu.length || x.thua.length || x.canh.length; }).length;
 
     // Tăng theo ngày cân
     var m = {};
-    no.forEach(function (n) { n.dong.forEach(function (d) { var r = m[d.ngay] || (m[d.ngay] = {ngay: d.ngay, k: {}, kg: 0, tong: 0}); var o = r.k[n.ten] || (r.k[n.ten] = {tien: 0, kg: 0, gia: true}); o.tien += d.con; o.kg += d.kg; if (!d.gia) o.gia = false; r.tong += d.con; r.kg += d.kg; }); });
-    var lk = 0, ngay = Object.keys(m).sort().map(function (k) { lk += m[k].tong; m[k].lk = lk; return m[k]; }), moi = ngay[ngay.length - 1], tra = cong(no, 'daTra');
+    no.forEach(function (n) { chinh(n).forEach(function (d) { var kh = d.truoc ? '0' : d.ngay, r = m[kh] || (m[kh] = {ngay: d.truoc ? '' : d.ngay, k: {}, kg: 0, tong: 0}); var o = r.k[n.ten] || (r.k[n.ten] = {tien: 0, kg: 0, gia: true}); o.tien += d.con; o.kg += d.kg; if (!d.gia) o.gia = false; r.tong += d.con; r.kg += d.kg; }); });
+    var lk = 0, ngay = Object.keys(m).sort().map(function (k) { lk += m[k].tong; m[k].lk = lk; return m[k]; }), moi = ngay.filter(function (r) { return r.ngay; }).pop(), tra = -cong(no, 'daTra'), chuaGia = no.filter(function (n) { return n.thieuGia; });
     $('cnkpi').replaceChildren.apply($('cnkpi'), [
-      ['Còn phải thanh toán', dong(dg), 'đ', no.length + ' khách, ' + tan(kgNo) + ' tấn bao bì'],
+      ['Còn phải thanh toán', dong(dg), 'đ', chuaGia.length ? 'Chưa gồm hàng chưa có giá: ' + chuaGia.map(function (n) { return n.khach; }).join(', ') : no.length + ' khách, ' + tan(kgNo) + ' tấn bao bì'],
       [moi ? 'Tăng ngày ' + ngan(moi.ngay) : 'Tăng trong ngày', moi ? '+' + dong(moi.tong) : '0', 'đ', moi ? tan(moi.kg) + ' tấn' : 'Chưa có chuyến'],
-      ['Đã trả, đã ứng', dong(tra), 'đ', tra ? 'Trừ vào công nợ của khách' : 'Sổ chưa ghi khoản nào'],
+      ['Đã trả và khoản trừ khác', dong(tra), 'đ', [].concat.apply([], no.map(function (n) { return (n.tru || []).map(function (t) { return n.khach + ': ' + gonTen(t.ten); }); })).join('; ') || 'Sổ chưa ghi khoản nào'],
       ['Sheet lệch với sổ', String(soLech), 'sheet', soLech ? 'Xem danh sách ở cuối trang' : 'Đã so ' + soSo + ' sheet']
     ].map(function (k) { var t = el('div', 'the'), g = el('div', 'to', k[1] + ' '); g.append(el('i', '', k[2])); t.append(el('small', '', k[0]), g, el('small', '', k[3])); return t; }));
 
-    bangCN('bno', [['Khách', function (n) { return nutXem(n.ten, n.khach); }], ['Chuyến', function (n) { return n.dong.length; }, 'so'], ['KL (tấn)', function (n) { return tan(cong(n.dong, 'kg')); }, 'so'],
-      ['Thành tiền (đ)', function (n) { return dong(cong(n.dong, 'tien')); }, 'so'], ['Cước V/C (đ)', function (n) { return n.thieuCuoc === n.dong.length ? 'chưa có' : dong(cong(n.dong, 'vc')); }, 'so'],
-      ['Đã trả (đ)', function (n) { return dong(n.daTra); }, 'so'], ['Còn phải TT (đ)', function (n) { return dong(n.conPhai); }, 'so'], ['Đối soát', trangThai]], no,
-      [['Cộng', no.reduce(function (s, n) { return s + n.dong.length; }, 0), tan(kgNo), dong(no.reduce(function (s, n) { return s + cong(n.dong, 'tien'); }, 0)), dong(no.reduce(function (s, n) { return s + cong(n.dong, 'vc'); }, 0)), dong(tra), dong(dg), '']]);
-    bangCN('btang', [['Ngày', function (r) { return ngan(r.ngay); }]].concat(no.map(function (n) { return [n.khach, function (r) { var o = r.k[n.ten]; return !o ? '' : o.gia ? '+' + dong(o.tien) : tan(o.kg) + ' tấn, chưa giá'; }, 'so']; }), [['Tăng trong ngày', function (r) { return (r.tong > 0 ? '+' : '') + dong(r.tong); }, 'so'], ['Lũy kế', function (r) { return dong(r.lk); }, 'so']]), ngay.slice().reverse(),
-      [['Đã trả'].concat(no.map(function (n) { return n.daTra ? '−' + dong(n.daTra) : '0'; }), [tra ? '−' + dong(tra) : '0', '']), ['Còn lại'].concat(no.map(function (n) { return dong(n.conPhai); }), ['', dong(dg)])]);
-    $('cnghi').textContent = 'Ngày cân có thể sau ngày trong sổ một ngày. Sổ chỉ ghi tổng số đã trả, không ghi ngày trả, nên phần giảm nằm ở dòng Đã trả.';
+    bangCN('bno', [['Khách', function (n) { return nutXem(n.ten, n.khach); }], ['Chuyến', function (n) { return chinh(n).length; }, 'so'], ['KL (tấn)', function (n) { return tan(cong(chinh(n), 'kg')); }, 'so'],
+      ['Thành tiền (đ)', function (n) { return n.dong.length && n.thieuGia === n.dong.length ? 'chưa giá' : dong(cong(chinh(n), 'tien')); }, 'so'], ['Cước V/C (đ)', function (n) { return n.coCuoc === false ? '' : n.thieuCuoc === chinh(n).length ? 'chưa có' : dong(cong(chinh(n), 'vc')); }, 'so'],
+      ['Đã trả, khoản khác (đ)', function (n) { return coDau(-n.daTra); }, 'so'], ['Còn phải TT (đ)', function (n) { return n.dong.length && n.thieuGia === n.dong.length ? 'chưa giá' : dong(n.conPhai); }, 'so'], ['Đối soát', trangThai]], no,
+      [['Cộng', no.reduce(function (s, n) { return s + chinh(n).length; }, 0), tan(kgNo), dong(no.reduce(function (s, n) { return s + cong(chinh(n), 'tien'); }, 0)), dong(no.reduce(function (s, n) { return s + cong(chinh(n), 'vc'); }, 0)), coDau(tra), dong(dg), '']]);
+    bangCN('btang', [['Ngày', function (r) { return r.ngay ? ngan(r.ngay) : 'Trước lô'; }]].concat(no.map(function (n) { return [n.khach, function (r) { var o = r.k[n.ten]; return !o ? '' : o.gia ? '+' + dong(o.tien) : tan(o.kg) + ' tấn, chưa giá'; }, 'so']; }), [['Tăng trong ngày', function (r) { return (r.tong > 0 ? '+' : '') + dong(r.tong); }, 'so'], ['Lũy kế', function (r) { return dong(r.lk); }, 'so']]), ngay.slice().reverse(),
+      [['Đã trả, khoản khác'].concat(no.map(function (n) { return coDau(-n.daTra); }), [coDau(tra), '']), ['Còn lại'].concat(no.map(function (n) { return dong(n.conPhai); }), ['', dong(dg)])]);
+    $('cnghi').textContent = 'Ngày cân có thể sau ngày trong sổ một ngày. Sổ chỉ ghi tổng số đã trả và các khoản trừ, không ghi ngày, nên phần giảm nằm ở dòng Đã trả, khoản khác.';
     bangCN('bcong', [['Khoản', function (c) { return nutXem(c.ten, c.ten); }], ['Chuyến', function (c) { return c.dong.length; }, 'so'], ['KL (tấn)', function (c) { return tan(c.kg); }, 'so'],
       ['Thành tiền (đ)', function (c) { return c.dong.length && c.thieuGia === c.dong.length ? 'chưa giá' : dong(c.tien); }, 'so'], ['Tạm ứng (đ)', function (c) { return dong(c.ung); }, 'so'], ['Còn phải TT (đ)', function (c) { return dong(c.conPhai); }, 'so'], ['Đối soát', trangThai]], cn.cong);
     var s = $('cnchon'), cu = s.value;
@@ -334,7 +347,7 @@ tfoot td{font-weight:600;position:sticky;bottom:0;background:var(--the);border-t
     var cot = [['Ngày', function (d) { return ngan(d.ngay); }], ['Biển số xe', function (d) { return d.xe; }], ['Loại', function (d) { return dep(d.loai); }], ['KL (tấn)', function (d) { return tan(d.kg); }, 'so'],
       [n ? 'Đơn giá (đ/kg)' : 'Đơn giá (đ/tấn)', function (d) { return d.gia ? dong(d.gia) : 'chưa có'; }, 'so'], ['Thành tiền (đ)', function (d) { return dong(d.tien); }, 'so']];
     var cuoi = [x.dong.length + ' chuyến', '', '', tan(cong(x.dong, 'kg')), '', dong(cong(x.dong, 'tien'))];
-    if (n) { cot.push(['Cước V/C (đ)', function (d) { return d.vc === null ? 'chưa có' : dong(d.vc); }, 'so'], ['Còn lại (đ)', function (d) { return dong(d.con); }, 'so']); cuoi.push(dong(cong(x.dong, 'vc')), dong(cong(x.dong, 'con'))); }
+    if (n && n.coCuoc !== false) { cot.push(['Cước V/C (đ)', function (d) { return d.vc === null ? 'chưa có' : dong(d.vc); }, 'so'], ['Còn lại (đ)', function (d) { return dong(d.con); }, 'so']); cuoi.push(dong(cong(x.dong, 'vc')), dong(cong(x.dong, 'con'))); }
     cot.push(['Ghi chú', function (d) { return d.ghiChu; }, 'ghi']); cuoi.push('');
     bangCN('bct', cot, x.dong.slice().reverse(), [cuoi]);
   }
